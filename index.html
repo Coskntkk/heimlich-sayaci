@@ -1,26 +1,60 @@
-<html lang="en">
+<!doctype html>
+<html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Heimlich Sayacı</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heimlich Sayacı</title>
+  <meta name="description" content="Türkiye'de kaç gündür kimseye Heimlich manevrası yapılmadı?">
+  <meta name="theme-color" content="#e4ddcf">
+  <meta property="og:title" content="Heimlich Sayacı">
+  <meta property="og:description" content="Türkiye'de kaç gündür kimseye Heimlich yapılmadı?">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:url" content="https://coskntkk.github.io/heimlich-sayaci/">
+  <meta property="og:image" content="https://coskntkk.github.io/heimlich-sayaci/paylasim.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Yapraklı takvim: Türkiye'de kaç gündür kimseye Heimlich yapılmadı?">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="card">
-        <p id="tit">Heimlich Sayacı</p>
+  <main>
+    <section class="leaf" aria-labelledby="title">
+      <div class="bar"><i></i><p>Heimlich Sayacı</p><i></i></div>
+      <h1 id="title">Türkiye'de <span class="n" id="days">&nbsp;</span> gündür kimseye Heimlich yapılmadı</h1>
+      <div class="event">
+        <h2>Son olay</h2>
+        <p id="last" aria-live="polite">&nbsp;</p>
+      </div>
+      <p class="facts" id="facts">&nbsp;</p>
+    </section>
+    <button type="button" id="share">Paylaş</button>
 
-        <p id="desc">Türkiye'de en son boğulma durumu yaşayan bir kişi çevredeki vatandaşlar tarafından
-            <strong>Heimlich Manevrası</strong> ile kurtarılalı
-        </p>
+    <section>
+      <h2>Önceki yapraklar</h2>
+      <ul id="cases"></ul>
+    </section>
 
-        <span id="counter">1</span>
+    <section class="aid">
+      <h2>Biri boğuluyorsa</h2>
+      <ol>
+        <li><b>Öksürebiliyorsa</b> öksürmeye devam etsin, sırtına vurma.</li>
+        <li><b>Öksüremiyor, konuşamıyorsa</b> 112'yi ara. Öne eğ, iki kürek kemiğinin arasına 5 kez vur.</li>
+        <li><b>Çıkmadıysa</b> arkasından sarıl, göbeğin üstünden içeri ve yukarı doğru 5 kez bastır. Çıkana kadar 5 vuruş, 5 bası diye sürdür.</li>
+        <li><b>1 yaşından küçük bebeklerde ve hamileliğin ileri döneminde</b> karna değil, göğse bastırılır.</li>
+      </ol>
+      <p>Bu özet, eğitimin yerini tutmaz. Ayrıntısı: <a href="https://ilkyardim.meb.gov.tr/">MEB İlk Yardım</a></p>
+    </section>
 
-        <p id="go">Gün oldu.</p>
-
-        <p id="lp">En son vaka: <a target="_blank" href="" id="last"></a></p>
-        <a id="info" target="_blank" href="https://tr.wikipedia.org/wiki/Heimlich_manevras%C4%B1#:~:text=Heimlich%20manevras%C4%B1%20veya%20kar%C4%B1n%20itmeleri,ki%C5%9Fisi%20Henry%20Heimlich'den%20almaktad%C4%B1r.">Heimlich Manevrası</a>
-        <a id="cos" target="_blank" href="https://github.com/Coskntkk">Developer</a>
-    </div>
+    <footer>
+      <p>Sayaç, haber başlıklarından günde birkaç kez kendiliğinden güncellenir. Haber olmayan vakaları sayamaz, arada yanılabilir. Kayıtlar 1 Kasım 2026'da başlar.</p>
+      <p><a href="https://github.com/Coskntkk/heimlich-sayaci">Kodu ve verisi</a></p>
+    </footer>
+  </main>
+  <noscript>Sayacın çalışması için JavaScript gerekiyor.</noscript>
+  <script src="index.js" type="module"></script>
 </body>
-<script src="index.js"></script>
 </html>

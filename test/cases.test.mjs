@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { merge, read } from "../scripts/cases.mjs";
+import { describe, longestGap, top } from "../stats.js";
+
+test("a rescue is read from the headline", () => {
+  assert.deepEqual(read("Bursa'da boğazına simit kaçan çocuğu öğretmeni Heimlich manevrasıyla kurtardı"), { city: "Bursa", who: "öğretmen", what: "simit" });
+  assert.deepEqual(read("Tarsus’ta nefes borusuna peynir kaçan esnaf, müşterinin Heimlich manevrasıyla hayata tutundu"), { city: "Mersin", who: "müşteri", what: "peynir" });
+  assert.equal(read("SİVAS'TA HEİMLİCH MANEVRASI HAYAT KURTARDI")?.city, "Sivas");
+  assert.equal(read("Adıyaman Gölbaşı'nda okul müdürü Heimlich ile kurtardı").city, "Adıyaman");
+  assert.equal(read("Ordu'da garson Heimlich ile müşterisini kurtardı").city, "Ordu");
+});
+test("other stories are not rescues", () => {
+  for (const t of [
+    "Konya'da öğretmenlere Heimlich manevrası eğitimi verildi",
+    "Ankara'da Heimlich manevrasıyla çocuğu kurtaran polise ödül",
+    "İzmir'de boğazına et kaçan adam Heimlich manevrasına rağmen hayatını kaybetti",
+    "ABD'de garson müşteriyi Heimlich manevrasıyla kurtardı",
+    "MasterChef'te yarışmacıyı Heimlich manevrasıyla kurtardı",
+    "Van'da polis kediyi kurtardı",
+  ]) assert.equal(read(t), null, t);
+  assert.equal(read("Askerler Heimlich ile kurtardı, ordu takdir etti").city, null);
+});
+const news = (date, title, source = "Gazete") => ({ date, title, source, url: `https://news.google.com/${date}${title}` });
+test("many reports of one rescue are one case, also across runs", () => {
+  const a = news("2026-12-01", "Rize'de garson boğazına lokma kaçan müşteriyi Heimlich ile kurtardı", "Instagram");
+  const b = news("2026-12-02", "Rize'de boğazına simit kaçan müşteriyi garson Heimlich ile kurtardı");
+  const c = news("2026-12-02", "Uşak'ta öğretmen öğrencisini Heimlich ile kurtardı");
+  const once = merge([], [a, b, c]);
+  assert.deepEqual(once.map((x) => [x.date, x.city, x.who, x.what, x.source]), [["2026-12-01", "Rize", "garson", "simit", "Gazete"], ["2026-12-02", "Uşak", "öğretmen", null, "Gazete"]]);
+  assert.deepEqual(merge(once, [a, b, c]), once);
+  assert.equal(merge(once, [news("2026-12-15", "Rize'de polis bir çocuğu Heimlich ile kurtardı")]).length, 3);
+});
+test("numbers on the sign", () => {
+  const cases = [{ date: "2026-11-03", who: "polis" }, { date: "2026-11-09", who: "öğretmen" }, { date: "2026-11-10", who: "öğretmen", what: "yemek" }];
+  assert.equal(longestGap(cases, "2026-11-01", "2026-11-12"), 6);
+  assert.equal(longestGap(cases, "2026-11-01", "2026-11-30"), 20);
+  assert.equal(top(cases, "who"), "öğretmen");
+  assert.equal(top(cases, "what"), "?");
+  assert.equal(describe({ city: "Bursa", who: null, what: null }), "Bursa: biri boğulmak üzereydi, çevredekiler kurtardı");
+  assert.equal(describe({ city: "Osmaniye", who: "kendisi", what: "yemek" }), "Osmaniye: boğazına yemek kaçtı, kendi kendini kurtardı");
+});
