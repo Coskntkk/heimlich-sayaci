@@ -30,13 +30,15 @@ const WHO = [
   ["arkadaşı", /arkadaş/],
 ];
 const WHAT = "lavaş,simit,ekmek,tost,köfte,döner,kebap,lahmacun,pide,pizza,hamburger,tavuk,balık,et parçası,yumurta,peynir,zeytin,elma,portakal,mandalina,üzüm,erik,kiraz,karpuz,muz,kayısı,çilek,fıstık,fındık,ceviz,leblebi,çekirdek,patates,cips,şeker,çikolata,lokum,sakız,bisküvi,kraker,kek,poğaça,börek,gözleme,sucuk,sosis,mısır,misket,bilye,boncuk,oyuncak,madeni para,bozuk para,kapak,çay,su,yemek".split(",");
+/** Short names of a whole province, not districts. */
+const SHORT_NAMES = new Set(["Afyon", "Maraş", "Urfa"]);
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WHAT_RE = WHAT.map((w) => [w, new RegExp(`(^|[^\\p{L}])${escape(w)}(['’]?(yla|yle|la|le|sı|si|ı|i|ya|ye|nın|nin|lı|li|dan|den))?( parçası)? (kaç|takıl|tıka|yut|yerken|yiyen|yedi)`, "u")]);
 
 // "Bursa'da", "Bursada", "Fatih'te", "Uşak'ın", or a headline that starts with the place: "Bursa: …", "Bursa Nilüfer'de".
 const PLACE_RE = [...PLACES].map(([name, city]) => {
   const n = escape(lower(name));
-  return [city, new RegExp(`(^|[^\\p{L}])${n}('?n?(da|de|ta|te|daki|deki|taki|teki)(?!\\p{L})|'(nın|nin|nun|nün|ın|in|un|ün|dan|den|tan|ten|lı|li|lu|lü)(?!\\p{L}))|^${n}(:| [\\p{L}]+'n?(da|de|ta|te))`, "u"), name === city];
+  return [city, new RegExp(`(^|[^\\p{L}])${n}('?n?(da|de|ta|te|daki|deki|taki|teki)(?!\\p{L})|'(nın|nin|nun|nün|ın|in|un|ün|dan|den|tan|ten|lı|li|lu|lü)(?!\\p{L}))|^${n}(:| [\\p{L}]+'n?(da|de|ta|te))`, "u"), name];
 });
 
 /** "peynir kaçan esnaf, müşterinin…": the word after the participle is the person choking, not the rescuer. */
@@ -47,8 +49,9 @@ export function read(title) {
   const t = lower(title);
   if (!/heimlich|hemlich|haimlich|heimlih/.test(t) || !(RESCUE.test(t) || CHOKING.test(t)) || NOT_A_RESCUE.test(t) || ABROAD.test(t)) return null;
   const hits = PLACE_RE.filter(([, re]) => re.test(t));
-  const city = (hits.find(([, , exact]) => exact) ?? hits[0])?.[0] ?? null;
-  return { city, who: WHO.find(([, re]) => re.test(withoutVictim(t)))?.[0] ?? null, what: WHAT_RE.find(([, re]) => re.test(t))?.[0] ?? null };
+  const city = (hits.find(([c, , name]) => name === c) ?? hits[0])?.[0] ?? null;
+  const district = hits.find(([c, , name]) => c === city && name !== c && !SHORT_NAMES.has(name))?.[2] ?? null;
+  return { city, district, who: WHO.find(([, re]) => re.test(withoutVictim(t)))?.[0] ?? null, what: WHAT_RE.find(([, re]) => re.test(t))?.[0] ?? null };
 }
 
 const DAY = 86400000;
@@ -59,18 +62,25 @@ const LONGEST_STORY_DAYS = 10;
 const SOCIAL = /instagram|facebook|youtube|tiktok|twitter|^x$/i;
 const VAGUE = new Set(["yemek", "su", "çay", "arkadaşı"]);
 
-/** Adds headlines to the known cases. A case needs a place, because many papers write about the same one. */
+/**
+ * Adds headlines to the known cases. A case needs a place, because many papers write about the same one.
+ * Two different districts of one city are two cases. A headline without a district joins the case that is already there.
+ */
 export function merge(known, items) {
   const cases = known.map((c) => ({ ...c }));
   const votes = new Map();
-  for (const { title, date, url, source } of [...items].sort((a, b) => a.date.localeCompare(b.date))) {
-    const r = read(title);
-    if (!r?.city) continue;
-    let c = cases.find((c) => c.city === r.city && days(date, c.date) <= SAME_CASE_DAYS && days(c.last, date) <= SAME_CASE_DAYS && days(c.date, date) <= LONGEST_STORY_DAYS);
+  const found = items.map((i) => ({ ...i, r: read(i.title) })).filter((i) => i.r?.city);
+  // On the same day, headlines that name the district go first, so the vague ones have a case to join.
+  for (const { r, date, url, source } of found.sort((a, b) => a.date.localeCompare(b.date) || !a.r.district - !b.r.district)) {
+    const near = cases.filter((c) => c.city === r.city && days(date, c.date) <= SAME_CASE_DAYS && days(c.last, date) <= SAME_CASE_DAYS && days(c.date, date) <= LONGEST_STORY_DAYS);
+    // Could be any of them: nothing to learn from it.
+    if (!r.district && near.length > 1) continue;
+    let c = r.district ? (near.find((c) => c.district === r.district) ?? near.find((c) => !c.district)) : near[0];
     if (!c) {
       c = { date, last: date, city: r.city, who: null, what: null, source, url };
       cases.push(c);
     }
+    if (r.district) c.district = r.district;
     if (date > c.last) c.last = date;
     if (SOCIAL.test(c.source) && !SOCIAL.test(source)) Object.assign(c, { source, url });
     const v = votes.get(c) ?? votes.set(c, { who: {}, what: {} }).get(c);

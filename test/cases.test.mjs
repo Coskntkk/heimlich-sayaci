@@ -4,8 +4,8 @@ import { merge, read } from "../scripts/cases.mjs";
 import { describe, longestGap, top } from "../stats.js";
 
 test("a rescue is read from the headline", () => {
-  assert.deepEqual(read("Bursa'da boğazına simit kaçan çocuğu öğretmeni Heimlich manevrasıyla kurtardı"), { city: "Bursa", who: "öğretmen", what: "simit" });
-  assert.deepEqual(read("Tarsus’ta nefes borusuna peynir kaçan esnaf, müşterinin Heimlich manevrasıyla hayata tutundu"), { city: "Mersin", who: "müşteri", what: "peynir" });
+  assert.deepEqual(read("Bursa'da boğazına simit kaçan çocuğu öğretmeni Heimlich manevrasıyla kurtardı"), { city: "Bursa", district: null, who: "öğretmen", what: "simit" });
+  assert.deepEqual(read("Tarsus’ta nefes borusuna peynir kaçan esnaf, müşterinin Heimlich manevrasıyla hayata tutundu"), { city: "Mersin", district: "Tarsus", who: "müşteri", what: "peynir" });
   assert.equal(read("SİVAS'TA HEİMLİCH MANEVRASI HAYAT KURTARDI")?.city, "Sivas");
   assert.equal(read("Adıyaman Gölbaşı'nda okul müdürü Heimlich ile kurtardı").city, "Adıyaman");
   assert.equal(read("Ordu'da garson Heimlich ile müşterisini kurtardı").city, "Ordu");
@@ -30,6 +30,16 @@ test("many reports of one rescue are one case, also across runs", () => {
   assert.deepEqual(once.map((x) => [x.date, x.city, x.who, x.what, x.source]), [["2026-12-01", "Rize", "garson", "simit", "Gazete"], ["2026-12-02", "Uşak", "öğretmen", null, "Gazete"]]);
   assert.deepEqual(merge(once, [a, b, c]), once);
   assert.equal(merge(once, [news("2026-12-15", "Rize'de polis bir çocuğu Heimlich ile kurtardı")]).length, 3);
+});
+test("two districts of one city are two cases", () => {
+  const a = news("2026-12-23", "Gaziosmanpaşa'da kantinci öğrenciyi Heimlich ile kurtardı");
+  const b = news("2026-12-23", "Pendik'te restoran sahibi müşteriyi Heimlich ile kurtardı");
+  const vague = news("2026-12-23", "İstanbul'da polis bir çocuğu Heimlich ile kurtardı");
+  const cases = merge([], [vague, a, b]);
+  assert.deepEqual(cases.map((x) => [x.city, x.district, x.who]), [["İstanbul", "Gaziosmanpaşa", "kantinci"], ["İstanbul", "Pendik", "esnaf"]]);
+  assert.deepEqual(merge(cases, [b, vague, a]), cases);
+  assert.equal(merge([], [vague, news("2026-12-24", "Pendik'te polis bir çocuğu Heimlich ile kurtardı")]).length, 1);
+  assert.equal(read("Urfa'da polis bir çocuğu Heimlich ile kurtardı").district, null);
 });
 test("numbers on the sign", () => {
   const cases = [{ date: "2026-11-03", who: "polis" }, { date: "2026-11-09", who: "öğretmen" }, { date: "2026-11-10", who: "öğretmen", what: "yemek" }];
