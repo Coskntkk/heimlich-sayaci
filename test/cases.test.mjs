@@ -1,14 +1,32 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { merge, read } from "../scripts/cases.mjs";
+import { headlines } from "../scripts/news.mjs";
 import { describe, longestGap, top } from "../stats.js";
 
 test("a rescue is read from the headline", () => {
   assert.deepEqual(read("Bursa'da boğazına simit kaçan çocuğu öğretmeni Heimlich manevrasıyla kurtardı"), { city: "Bursa", district: null, who: "öğretmen", what: "simit" });
   assert.deepEqual(read("Tarsus’ta nefes borusuna peynir kaçan esnaf, müşterinin Heimlich manevrasıyla hayata tutundu"), { city: "Mersin", district: "Tarsus", who: "müşteri", what: "peynir" });
+  assert.equal(read("Adana'da manav sahibi müşterisini Heimlich manevrasıyla kurtardı").who, "esnaf");
+  assert.equal(read("Adana Çukurova'da manavda boğazına havuç kaçan kişi Heimlich manevrasıyla kurtuldu").what, "havuç");
   assert.equal(read("SİVAS'TA HEİMLİCH MANEVRASI HAYAT KURTARDI")?.city, "Sivas");
   assert.equal(read("Adıyaman Gölbaşı'nda okul müdürü Heimlich ile kurtardı").city, "Adıyaman");
   assert.equal(read("Ordu'da garson Heimlich ile müşterisini kurtardı").city, "Ordu");
+});
+test("a refused request is tried again", async (t) => {
+  const answers = (...statuses) => {
+    const f = t.mock.method(globalThis, "fetch", async () => new Response("<rss></rss>", { status: statuses.shift() }));
+    return f.mock;
+  };
+  let calls = answers(429, 503, 200);
+  assert.deepEqual(await headlines("when:7d", [1, 1]), []);
+  assert.equal(calls.callCount(), 3);
+  calls = answers(429, 429, 429);
+  await assert.rejects(headlines("when:7d", [1, 1]), /429/);
+  assert.equal(calls.callCount(), 3);
+  calls = answers(404);
+  await assert.rejects(headlines("when:7d", [1, 1]), /404/);
+  assert.equal(calls.callCount(), 1);
 });
 test("other stories are not rescues", () => {
   for (const t of [

@@ -21,7 +21,7 @@ const WHO = [
   ["müşteri", /müşteri(nin|si|sinin)? (kurtardı|müdahale|heimlich)/],
   ["kantinci", /kantin/],
   ["garson", /garson|(restoran|kafe|lokanta)[a-zçğıöşü]* (personel|çalışan)/],
-  ["esnaf", /esnaf|(lokanta|restoran|kafe|büfe|dükkan|iş yeri|işletme|market)[a-zçğıöşü]* (sahib|işletme)|işletmeci|kebapçı|dönerci|aşçı|usta|berber|kuaför|kasap|fırıncı|şef(i|in)?\b/],
+  ["esnaf", /esnaf|(lokanta|restoran|kafe|büfe|dükkan|iş yeri|işletme|market|manav)[a-zçğıöşü]* (sahib|işletme)|işletmeci|kebapçı|dönerci|tantunici|aşçı|usta|berber|kuaför|kasap|fırıncı|şef(i|in)?\b/],
   ["iş arkadaşı", /iş arkadaş|mesai arkadaş/],
   ["annesi", /\banne(si|sinin)?\b/],
   ["babası", /\bbaba(sı|sının)?\b/],
@@ -29,7 +29,7 @@ const WHO = [
   ["güvenlik görevlisi", /güvenlik görevli/],
   ["arkadaşı", /arkadaş/],
 ];
-const WHAT = "lavaş,simit,ekmek,tost,köfte,döner,kebap,lahmacun,pide,pizza,hamburger,tavuk,balık,et parçası,yumurta,peynir,zeytin,elma,portakal,mandalina,üzüm,erik,kiraz,karpuz,muz,kayısı,çilek,fıstık,fındık,ceviz,leblebi,çekirdek,patates,cips,şeker,çikolata,lokum,sakız,bisküvi,kraker,kek,poğaça,börek,gözleme,sucuk,sosis,mısır,misket,bilye,boncuk,oyuncak,madeni para,bozuk para,kapak,çay,su,yemek".split(",");
+const WHAT = "lavaş,simit,ekmek,tost,köfte,döner,kebap,lahmacun,pide,pizza,hamburger,tavuk,balık,et parçası,yumurta,peynir,zeytin,elma,portakal,mandalina,havuç,üzüm,erik,kiraz,karpuz,muz,kayısı,çilek,fıstık,fındık,ceviz,leblebi,çekirdek,patates,cips,şeker,çikolata,lokum,sakız,bisküvi,kraker,kek,poğaça,börek,gözleme,sucuk,sosis,mısır,misket,bilye,boncuk,oyuncak,madeni para,bozuk para,kapak,çay,su,yemek".split(",");
 /** Short names of a whole province, not districts. */
 const SHORT_NAMES = new Set(["Afyon", "Maraş", "Urfa"]);
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
