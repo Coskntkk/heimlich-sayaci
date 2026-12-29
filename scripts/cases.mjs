@@ -1,14 +1,14 @@
 // Turns news headlines into cases. No dependencies, no network: see update.mjs for that.
-import { PLACES } from "./places.mjs";
+import { PLACES, SHORT_NAMES, UNCLEAR } from "./places.mjs";
 
-const lower = (s) => s.toLocaleLowerCase("tr").normalize("NFC").replace(/[’‘`´]/g, "'");
+const lower = (s) => s.toLocaleLowerCase("tr").normalize("NFC").replace(/[’‘`´]/g, "'").replace(/[âîû]/g, (c) => ({ â: "a", î: "i", û: "u" })[c]);
 
 const RESCUE = /kurtar|kurtul|hayata dön|hayata tutun|hayata bağla|ölümden dön|ölümün eşiğinden|yeniden nefes|hayatta tut|imdadına|yetişti|boğulmaktan|nefes aldır/;
 // Headlines that describe the moment without saying "saved". Deaths are excluded below.
 const CHOKING = /(nefes|soluk) borusu|boğazına|nefessiz|nefesi (tıkan|kesil)|boğul(uyordu|ma tehlikesi)|öldürüyordu|heimlich('| )?(yaptı|uyguladı|ile çıkardı)|heimlich müdahalesi/;
 // Training, advice, awards and other stories about the manoeuvre instead of a rescue.
 const NOT_A_RESCUE = /eğitim(i|ler|leri)? (ver|al|düzenle)|eğitimi$|semineri?|tatbikat|nasıl yapılır|nedir|nasıl uygulan|uzman(ı|lar|ından)|uyar(dı|ı)|öneri|farkındalık|kursu|haftası|ödül|plaket|teşekkür belge|tebrik|başarı belgesi|ziyaret|sertifika|kurtarılamadı|kurtaramadı|hayatını kaybetti|öldü\b|yaşamını yitirdi|can verdi|mucidi|masterchef|\bkedi|köpe[kğ]|dizi|yangın/;
-const ABROAD = /\babd|amerika|almanya|ingiltere|fransa|italya|ispanya|\bçin'|hindistan|rusya|brezilya|japonya|avustralya|kanada|hollanda|belçika|azerbaycan|bakü|kktc|kıbrıs|lefkoşa|girne|irak|iran'|suriye|yunanistan|bulgaristan|meksika|endonezya|malezya|pakistan|mısır'|arabistan|dubai|new york|florida|teksas|londra|berlin|paris/;
+const ABROAD = /\babd|amerika|almanya|ingiltere|fransa|italya|ispanya|(?<!\p{L})çin'|hindistan|rusya|brezilya|japonya|avustralya|kanada|hollanda|belçika|azerbaycan|bakü|kktc|kıbrıs(?!cık)|lefkoşa|girne|irak|(?<!\p{L})iran'|suriye(?!li)|yunanistan|bulgaristan|meksika|endonezya|malezya|pakistan|mısır'|arabistan|dubai|new york|florida|teksas|londra|berlin|paris/u;
 
 const WHO = [
   ["kendisi", /kendi kendi|kendini (kurtar|ölüm)|kendisine heimlich/],
@@ -20,8 +20,9 @@ const WHO = [
   ["zabıta", /zabıta/],
   ["müşteri", /müşteri(nin|si|sinin)? (kurtardı|müdahale|heimlich)/],
   ["kantinci", /kantin/],
+  ["temizlik görevlisi", /temizlik (görevli|personel|işçi)/],
   ["garson", /garson|(restoran|kafe|lokanta)[a-zçğıöşü]* (personel|çalışan)/],
-  ["esnaf", /esnaf|(lokanta|restoran|kafe|büfe|dükkan|iş yeri|işletme|market|manav)[a-zçğıöşü]* (sahib|işletme)|işletmeci|kebapçı|dönerci|tantunici|aşçı|usta|berber|kuaför|kasap|fırıncı|şef(i|in)?\b/],
+  ["esnaf", /esnaf|(lokanta|restoran|kafe|büfe|dükkan|iş yeri|işletme|market|manav)[a-zçğıöşü]* (sahib|işletme)|işletmeci|kebapçı|dönerci|tantunici|bakkal|aşçı|usta|berber|kuaför|kasap|fırıncı|şef(i|in)?\b/],
   ["iş arkadaşı", /iş arkadaş|mesai arkadaş/],
   ["annesi", /\banne(si|sinin)?\b/],
   ["babası", /\bbaba(sı|sının)?\b/],
@@ -30,8 +31,6 @@ const WHO = [
   ["arkadaşı", /arkadaş/],
 ];
 const WHAT = "lavaş,simit,ekmek,tost,köfte,döner,kebap,lahmacun,pide,pizza,hamburger,tavuk,balık,et parçası,yumurta,peynir,zeytin,elma,portakal,mandalina,havuç,üzüm,erik,kiraz,karpuz,muz,kayısı,çilek,fıstık,fındık,ceviz,leblebi,çekirdek,patates,cips,şeker,çikolata,lokum,sakız,bisküvi,kraker,kek,poğaça,börek,gözleme,sucuk,sosis,mısır,misket,bilye,boncuk,oyuncak,madeni para,bozuk para,kapak,çay,su,yemek".split(",");
-/** Short names of a whole province, not districts. */
-const SHORT_NAMES = new Set(["Afyon", "Maraş", "Urfa"]);
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WHAT_RE = WHAT.map((w) => [w, new RegExp(`(^|[^\\p{L}])${escape(w)}(['’]?(yla|yle|la|le|sı|si|ı|i|ya|ye|nın|nin|lı|li|dan|den))?( parçası)? (kaç|takıl|tıka|yut|yerken|yiyen|yedi)`, "u")]);
 
@@ -39,6 +38,11 @@ const WHAT_RE = WHAT.map((w) => [w, new RegExp(`(^|[^\\p{L}])${escape(w)}(['’]
 const PLACE_RE = [...PLACES].map(([name, city]) => {
   const n = escape(lower(name));
   return [city, new RegExp(`(^|[^\\p{L}])${n}('?n?(da|de|ta|te|daki|deki|taki|teki)(?!\\p{L})|'(nın|nin|nun|nün|ın|in|un|ün|dan|den|tan|ten|lı|li|lu|lü)(?!\\p{L}))|^${n}(:| [\\p{L}]+'n?(da|de|ta|te))`, "u"), name];
+});
+// The province in any form, and the district with an apostrophe: "Rize Pazar'da", but not "Rize'de pazarda".
+const UNCLEAR_RE = UNCLEAR.map(([name, city]) => {
+  const names = [city, ...[...SHORT_NAMES].filter(([, c]) => c === city).map(([n]) => n)].map((n) => escape(lower(n))).join("|");
+  return [city, new RegExp(`^(?=(.*[^\\p{L}])?(${names})(?!\\p{L})).*(?<!\\p{L})${escape(lower(name))}'n?(da|de|ta|te|daki|deki|taki|teki|ın|in|un|ün|dan|den|tan|ten)(?!\\p{L})`, "u"), name];
 });
 
 /** "peynir kaçan esnaf, müşterinin…": the word after the participle is the person choking, not the rescuer. */
@@ -48,7 +52,7 @@ const withoutVictim = (t) => t.replace(/(kaçan|takılan|tıkanan|kalan|kesilen|
 export function read(title) {
   const t = lower(title);
   if (!/heimlich|hemlich|haimlich|heimlih/.test(t) || !(RESCUE.test(t) || CHOKING.test(t)) || NOT_A_RESCUE.test(t) || ABROAD.test(t)) return null;
-  const hits = PLACE_RE.filter(([, re]) => re.test(t));
+  const hits = [...PLACE_RE, ...UNCLEAR_RE].filter(([, re]) => re.test(t));
   const city = (hits.find(([c, , name]) => name === c) ?? hits[0])?.[0] ?? null;
   const district = hits.find(([c, , name]) => c === city && name !== c && !SHORT_NAMES.has(name))?.[2] ?? null;
   return { city, district, who: WHO.find(([, re]) => re.test(withoutVictim(t)))?.[0] ?? null, what: WHAT_RE.find(([, re]) => re.test(t))?.[0] ?? null };

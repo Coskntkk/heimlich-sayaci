@@ -9,6 +9,14 @@ test("a rescue is read from the headline", () => {
   assert.deepEqual(read("Tarsus’ta nefes borusuna peynir kaçan esnaf, müşterinin Heimlich manevrasıyla hayata tutundu"), { city: "Mersin", district: "Tarsus", who: "müşteri", what: "peynir" });
   assert.equal(read("Adana'da manav sahibi müşterisini Heimlich manevrasıyla kurtardı").who, "esnaf");
   assert.equal(read("Adana Çukurova'da manavda boğazına havuç kaçan kişi Heimlich manevrasıyla kurtuldu").what, "havuç");
+  assert.deepEqual(read("Yayladağı'nda temizlik görevlisi öğrenciyi Heimlich ile kurtardı"), { city: "Hatay", district: "Yayladağı", who: "temizlik görevlisi", what: null });
+  assert.equal(read("Reyhanlı'da Suriyeli esnaf çocuğu Heimlich'le kurtardı").who, "esnaf");
+  // Two provinces have a Gölbaşı, and "pazar" is also a market
+  assert.equal(read("Adıyaman Gölbaşı'nda okul müdürü Heimlich ile kurtardı").district, "Gölbaşı");
+  assert.equal(read("Gölbaşı'nda okul müdürü Heimlich ile kurtardı").city, null);
+  assert.equal(read("Rize Pazar'da garson Heimlich ile kurtardı").district, "Pazar");
+  assert.equal(read("Rize'de pazarda garson Heimlich ile kurtardı").district, null);
+  assert.equal(read("Laçin'de garson Heimlich ile kurtardı Çorum").city, "Çorum");
   assert.equal(read("SİVAS'TA HEİMLİCH MANEVRASI HAYAT KURTARDI")?.city, "Sivas");
   assert.equal(read("Adıyaman Gölbaşı'nda okul müdürü Heimlich ile kurtardı").city, "Adıyaman");
   assert.equal(read("Ordu'da garson Heimlich ile müşterisini kurtardı").city, "Ordu");
@@ -34,6 +42,8 @@ test("other stories are not rescues", () => {
     "Ankara'da Heimlich manevrasıyla çocuğu kurtaran polise ödül",
     "İzmir'de boğazına et kaçan adam Heimlich manevrasına rağmen hayatını kaybetti",
     "ABD'de garson müşteriyi Heimlich manevrasıyla kurtardı",
+    "Suriye'de bir çocuğu Heimlich manevrasıyla kurtardı",
+    "Çin'de garson müşteriyi Heimlich manevrasıyla kurtardı",
     "MasterChef'te yarışmacıyı Heimlich manevrasıyla kurtardı",
     "Van'da polis kediyi kurtardı",
   ]) assert.equal(read(t), null, t);
